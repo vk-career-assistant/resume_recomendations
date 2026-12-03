@@ -12,6 +12,7 @@ from contracts import Analysis, MAX_BYTES
 from document_parser import extract_text
 from errors import AnalysisError
 from gigachat_client import GigaChatClient, http_client
+from quality import remove_false_date_advice
 
 
 class ResumeModel(Protocol):
@@ -22,7 +23,8 @@ async def analyze(data: bytes, model: ResumeModel | httpx.AsyncClient) -> Analys
     text = await asyncio.to_thread(extract_text, data)
     if isinstance(model, httpx.AsyncClient):
         model = GigaChatClient(model)
-    return await model.analyze(text)
+    result = await model.analyze(text)
+    return remove_false_date_advice(text, result)
 
 
 async def analyze_file(source: Path, target: Path, *, model: ResumeModel | None = None) -> None:
