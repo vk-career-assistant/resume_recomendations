@@ -54,6 +54,13 @@ def test_sends_utf8_resume_to_ultra_and_validates_result():
     assert calls[0].headers["Authorization"] == "Basic test-key"
 
 
+def test_prompt_treats_concurrent_roles_as_valid_and_checks_existing_content():
+    _, calls = run_case([(200, json.dumps(VALID, ensure_ascii=False), "stop")])
+    system = json.loads(calls[1].content)["messages"][0]["content"]
+    assert "Параллельная работа допустима" in system
+    assert "Не предлагай добавить то, что уже есть" in system
+
+
 def test_schema_mode_sends_json_schema():
     _, calls = run_case([(200, json.dumps(VALID, ensure_ascii=False), "stop")], structured=True)
     body = json.loads(calls[1].content)
