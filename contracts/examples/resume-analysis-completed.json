@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 2,
+  "eventId": "50000000-0000-4000-8000-000000000001",
+  "taskId": "20000000-0000-4000-8000-000000000001",
+  "runId": "30000000-0000-4000-8000-000000000001",
+  "resumeId": "40000000-0000-4000-8000-000000000001",
+  "taskType": "RESUME_ANALYSIS",
+  "attempt": 1,
+  "timestamp": "2026-12-03T10:00:00Z",
+  "status": "COMPLETED",
+  "payload": {
+    "profile": {
+      "desiredPosition": "Python-разработчик",
+      "experienceYears": null,
+      "skills": ["Python", "SQL"],
+      "workExperience": [],
+      "education": [],
+      "languages": [],
+      "location": null,
+      "employmentType": null
+    },
+    "recommendations": [
+      "Навыки: добавьте пример проекта, где вы использовали Python и SQL."
+    ]
+  }
+}
