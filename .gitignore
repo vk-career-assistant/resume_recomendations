@@ -3,4 +3,6 @@ __pycache__/
 .pytest_cache/
 .env
 *.docx
+*.doc
 result.json
+.superpowers/

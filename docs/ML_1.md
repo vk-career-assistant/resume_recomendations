@@ -1,10 +1,11 @@
-# CareerAI — CLAUDE.md: Resume Parser & Advisor (ML Service №1)
+# CareerAI — AGENTS.md: Resume Parser & Advisor (ML Service №1)
 
 **Репозиторий:** `vk-career-assistant/carrier-resume-ai` (предлагаемое имя).
 **Назначение:** рабочий Python-сервис для хакатона, интегрирующий внешнюю LLM по API. Собственная модель, обучение, GPU, локальный inference и отдельная ML-платформа не нужны.
 **Статус:** ТЗ на реализацию, не отчёт о готовом коде. Общий контракт `ML_CONTRACT.md` v2 должен быть согласован с backend и ML №2.
+Актуальное состояние реализации и расхождения с соседними сервисами описаны в [integration.md](integration.md).
 
-## 1. Инструкция для Claude Code
+## 1. Инструкция для агентов разработки
 
 Ты — Senior Python Developer / ML Integration Engineer. Прочитай этот файл и общий `ML_CONTRACT.md`, изучи текущий репозиторий. Backend находится в https://github.com/vk-career-assistant/carrier-core. Проверь его `docs/ml-contract.md`, `contracts/`, `compose.yaml`, `mocks/worker.py` и актуальный коммит. Не считай, что backend уже перешёл на v2: старый параллельный пайплайн несовместим с новым.
 
@@ -81,7 +82,7 @@ pyproject.toml
 uv.lock
 README.md
 ML_CONTRACT.md
-CLAUDE.md
+AGENTS.md
 ```
 
 Предпочитай простые функции и небольшие классы. Все сетевые операции с таймаутами. Синхронный MinIO SDK и python-docx вынести в bounded asyncio.to_thread; закрывать response и освобождать соединение. Один долгоживущий async HTTP client на процесс. Не создавать client на каждую задачу. Не блокировать event loop.

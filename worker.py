@@ -10,8 +10,10 @@ from minio import Minio
 from minio.error import MinioException, S3Error
 from pydantic import ValidationError
 
-from contracts import DocumentPayload, Task
-from resume import AnalysisError, analyze, http_client
+from contracts import DocumentPayload, Task, TaskEvent
+from errors import AnalysisError
+from gigachat_client import GigaChatClient, http_client
+from resume import analyze
 
 
 def download(storage, bucket, doc):
@@ -45,11 +47,11 @@ async def publish(exchange, route, body, message_id):
 
 async def event(events, task, status, **fields):
     body = task.model_dump(mode="json", include={"schemaVersion", "taskId", "runId", "resumeId", "taskType", "attempt"})
-    # Identical logical events keep their ID if the broker redelivers the task.
-    identity = json.dumps([task.attempt, status, fields], sort_keys=True, ensure_ascii=False)
-    event_id = str(uuid5(task.taskId, identity))
+    # One logical event per task attempt and status, regardless of timestamp or provider wording.
+    event_id = str(uuid5(task.taskId, f"{task.attempt}:{status}"))
     body.update(eventId=event_id, timestamp=datetime.now(timezone.utc).isoformat(), status=status, **fields)
-    await publish(events, "ml.task." + status.lower(), body, event_id)
+    validated = TaskEvent.model_validate_json(json.dumps(body, ensure_ascii=False))
+    await publish(events, "ml.task." + status.lower(), validated.to_wire(), event_id)
 
 
 async def handle(message, events, retries, storage, bucket, client):
@@ -95,6 +97,7 @@ async def main():
     )
     connection = await aio_pika.connect_robust(os.environ["RABBITMQ_URL"])
     async with connection, http_client() as client:
+        model = GigaChatClient(client)
         channel = await connection.channel(publisher_confirms=True, on_return_raises=True)
         await channel.set_qos(prefetch_count=1)
         queue = await channel.get_queue("resume.analysis.tasks")
@@ -102,7 +105,7 @@ async def main():
         retries = await channel.get_exchange("careerai.retry")
         async with queue.iterator() as messages:
             async for message in messages:
-                await handle(message, events, retries, storage, bucket, client)
+                await handle(message, events, retries, storage, bucket, model)
 
 
 if __name__ == "__main__":

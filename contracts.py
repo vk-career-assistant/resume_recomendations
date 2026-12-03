@@ -2,7 +2,7 @@ from datetime import timedelta
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 
 class Contract(BaseModel):
@@ -87,3 +87,59 @@ class Task(Contract):
         if value.utcoffset() != timedelta(0):
             raise ValueError("UTC required")
         return value
+
+
+class ResumeTask(Task):
+    payload: DocumentPayload
+
+
+class EventError(Contract):
+    code: Annotated[str, StringConstraints(pattern=r"^[A-Z][A-Z0-9_]{0,63}$")]
+    message: bounded_text(500)
+    retryable: bool
+
+
+class TaskEvent(Contract):
+    schemaVersion: Literal[2]
+    eventId: UUID
+    taskId: UUID
+    runId: UUID
+    resumeId: UUID
+    taskType: Literal["RESUME_ANALYSIS"]
+    attempt: Annotated[int, Field(ge=1, le=3)]
+    timestamp: AwareDatetime
+    status: Literal["PROCESSING", "COMPLETED", "RETRYING", "FAILED"]
+    payload: Analysis | None = None
+    error: EventError | None = None
+
+    def to_wire(self) -> dict:
+        value = self.model_dump(mode="json")
+        if self.payload is None:
+            value.pop("payload")
+        if self.error is None:
+            value.pop("error")
+        return value
+
+    @field_validator("timestamp")
+    @classmethod
+    def timestamp_utc_only(cls, value):
+        if value.utcoffset() != timedelta(0):
+            raise ValueError("UTC required")
+        return value
+
+    @model_validator(mode="after")
+    def status_shape(self):
+        if self.status == "PROCESSING":
+            if self.payload is not None or self.error is not None or "payload" in self.model_fields_set or "error" in self.model_fields_set:
+                raise ValueError("PROCESSING must have no payload or error")
+        elif self.status == "COMPLETED":
+            if self.payload is None or self.error is not None or "error" in self.model_fields_set:
+                raise ValueError("COMPLETED requires payload and no error")
+        else:
+            if self.payload is not None or "payload" in self.model_fields_set or self.error is None:
+                raise ValueError("RETRYING/FAILED require error and no payload")
+            if self.error.retryable != (self.status == "RETRYING"):
+                raise ValueError("error.retryable must match status")
+            if self.status == "RETRYING" and self.attempt >= 3:
+                raise ValueError("RETRYING requires attempt below three")
+        return self

@@ -1,0 +1,113 @@
+{
+  "$defs": {
+    "Document": {
+      "additionalProperties": false,
+      "properties": {
+        "bucket": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Bucket",
+          "type": "string"
+        },
+        "objectKey": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Objectkey",
+          "type": "string"
+        },
+        "contentType": {
+          "const": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "title": "Contenttype",
+          "type": "string"
+        },
+        "sizeBytes": {
+          "maximum": 10485760,
+          "minimum": 1,
+          "title": "Sizebytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "bucket",
+        "objectKey",
+        "contentType",
+        "sizeBytes"
+      ],
+      "title": "Document",
+      "type": "object"
+    },
+    "DocumentPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "document": {
+          "$ref": "#/$defs/Document"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "title": "DocumentPayload",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 2,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "messageId": {
+      "format": "uuid",
+      "title": "Messageid",
+      "type": "string"
+    },
+    "taskId": {
+      "format": "uuid",
+      "title": "Taskid",
+      "type": "string"
+    },
+    "runId": {
+      "format": "uuid",
+      "title": "Runid",
+      "type": "string"
+    },
+    "resumeId": {
+      "format": "uuid",
+      "title": "Resumeid",
+      "type": "string"
+    },
+    "taskType": {
+      "const": "RESUME_ANALYSIS",
+      "title": "Tasktype",
+      "type": "string"
+    },
+    "attempt": {
+      "maximum": 3,
+      "minimum": 1,
+      "title": "Attempt",
+      "type": "integer"
+    },
+    "createdAt": {
+      "format": "date-time",
+      "title": "Createdat",
+      "type": "string"
+    },
+    "payload": {
+      "$ref": "#/$defs/DocumentPayload"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "messageId",
+    "taskId",
+    "runId",
+    "resumeId",
+    "taskType",
+    "attempt",
+    "createdAt",
+    "payload"
+  ],
+  "title": "ResumeTask",
+  "type": "object"
+}
