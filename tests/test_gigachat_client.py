@@ -54,12 +54,12 @@ def test_sends_utf8_resume_to_ultra_and_validates_result():
     assert calls[0].headers["Authorization"] == "Basic test-key"
 
 
-def test_prompt_treats_concurrent_roles_as_valid_and_checks_existing_content():
+def test_prompt_does_not_recommend_clarifying_work_months():
     _, calls = run_case([(200, json.dumps(VALID, ensure_ascii=False), "stop")])
     system = json.loads(calls[1].content)["messages"][0]["content"]
     assert "Параллельная работа допустима" in system
     assert "Не предлагай добавить то, что уже есть" in system
-    assert "Строка с датами перед работодателем относится к следующему месту работы" in system
+    assert "Никогда не рекомендуй уточнять месяцы начала или окончания работы" in system
 
 
 def test_schema_mode_sends_json_schema():

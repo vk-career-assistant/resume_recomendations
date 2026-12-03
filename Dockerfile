@@ -8,6 +8,6 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && groupadd --system app \
     && useradd --system --gid app app
 
-COPY contracts.py document_parser.py errors.py gigachat_client.py quality.py resume.py worker.py ./
+COPY contracts.py document_parser.py errors.py gigachat_client.py resume.py worker.py ./
 USER app
 CMD ["python", "worker.py"]
