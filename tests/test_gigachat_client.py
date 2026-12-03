@@ -59,6 +59,7 @@ def test_prompt_treats_concurrent_roles_as_valid_and_checks_existing_content():
     system = json.loads(calls[1].content)["messages"][0]["content"]
     assert "Параллельная работа допустима" in system
     assert "Не предлагай добавить то, что уже есть" in system
+    assert "Строка с датами перед работодателем относится к следующему месту работы" in system
 
 
 def test_schema_mode_sends_json_schema():
