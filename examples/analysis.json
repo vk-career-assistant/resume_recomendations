@@ -1,0 +1,15 @@
+{
+  "profile": {
+    "desiredPosition": "Python-разработчик",
+    "experienceYears": null,
+    "skills": ["Python", "SQL"],
+    "workExperience": [],
+    "education": [],
+    "languages": [],
+    "location": null,
+    "employmentType": null
+  },
+  "recommendations": [
+    "В разделе навыков указаны Python и SQL. Добавьте пример задачи или учебного проекта, где вы использовали эти инструменты."
+  ]
+}
