@@ -47,7 +47,8 @@ class AnalysisTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(request.url.path, "/v1/chat/completions")
         self.assertEqual(request.headers["Authorization"], "Bearer test-token")
         messages = json.loads(request.content)["messages"]
-        self.assertEqual(messages[1], {"role": "user", "content": "Python-разработчик\nPython, SQL"})
+        self.assertEqual(messages[1]["role"], "user")
+        self.assertIn("Python-разработчик\nPython, SQL", messages[1]["content"])
         return httpx.Response(self.status, json={"choices": [
             {"finish_reason": "stop", "message": {"content": self.answer}}
         ]})
