@@ -6,9 +6,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import AsyncMock, Mock, patch
 from uuid import uuid4
-from zipfile import ZipFile
 
 import httpx
+from docx import Document
 
 from contracts import Analysis, DOCX_TYPE
 from resume import AnalysisError, analyze_file, extract_text
@@ -19,14 +19,13 @@ EXAMPLE = (Path(__file__).parent / "examples/analysis.json").read_text(encoding=
 
 
 def document():
+    doc = Document()
+    doc.add_paragraph("Python-разработчик")
+    doc.add_paragraph("resume@example.org")
+    table = doc.add_table(rows=1, cols=1)
+    table.cell(0, 0).text = "Python, SQL"
     stream = BytesIO()
-    with ZipFile(stream, "w") as archive:
-        archive.writestr("word/document.xml", """<w:document
-            xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
-            <w:p><w:r><w:t>Python-разработчик</w:t></w:r></w:p>
-            <w:p><w:r><w:t>resume@example.org</w:t></w:r></w:p>
-            <w:tbl><w:tr><w:tc><w:p><w:r><w:t>Python, SQL</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
-            </w:body></w:document>""")
+    doc.save(stream)
     return stream.getvalue()
 
 

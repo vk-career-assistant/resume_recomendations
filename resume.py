@@ -2,68 +2,17 @@ import argparse
 import asyncio
 import json
 import os
-import re
 import ssl
-from io import BytesIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
-from zipfile import BadZipFile, ZipFile
 
 import httpx
-from defusedxml import ElementTree
-from defusedxml.common import DefusedXmlException
 from pydantic import ValidationError
 
 from contracts import Analysis, MAX_BYTES
-
-
-class AnalysisError(Exception):
-    def __init__(self, code, message, retryable=False):
-        super().__init__(message)
-        self.code = code
-        self.retryable = retryable
-
-
-WORD = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-CONTACT = re.compile(r"[\w.+-]+@[\w.-]+\.\w+|https?://\S+|(?<!\d)(?:\+7|8)[ (\-]*\d{3}[ )\-]*\d{3}[ -]*\d{2}[ -]*\d{2}(?!\d)", re.I)
-PRIVATE_LINE = re.compile(r"^(?:ФИО|дата рождения|адрес проживания|гражданство|телефон|e-?mail)\s*:", re.I)
-
-
-def extract_text(data: bytes) -> str:
-    if len(data) > MAX_BYTES:
-        raise AnalysisError("DOCUMENT_TOO_LARGE", "Размер файла превышает 10 МБ.")
-    try:
-        with ZipFile(BytesIO(data)) as archive:
-            parts = archive.infolist()
-            if len(parts) > 2000 or sum(p.file_size for p in parts) > 50 * 1024**2:
-                raise AnalysisError("DOCUMENT_TOO_LARGE", "Превышен лимит распакованного DOCX.")
-            if any(p.filename.lower().endswith("vbaproject.bin") for p in parts):
-                raise ValueError("macro")
-            root = ElementTree.fromstring(archive.read("word/document.xml"), forbid_dtd=True)
-            body = root.find(WORD + "body")
-            if root.tag != WORD + "document" or body is None:
-                raise ValueError("document")
-    except (BadZipFile, KeyError, ValueError, RuntimeError, ElementTree.ParseError, DefusedXmlException):
-        raise AnalysisError("INVALID_DOCUMENT", "Не удалось прочитать документ Word (.docx).") from None
-
-    lines = []
-    for paragraph in body.iter(WORD + "p"):  # Includes paragraphs in table cells in file order.
-        pieces = []
-        for node in paragraph.iter():
-            if node.tag == WORD + "t":
-                pieces.append(node.text or "")
-            elif node.tag in (WORD + "tab", WORD + "br", WORD + "cr"):
-                pieces.append(" ")
-        line = "".join(pieces).strip()
-        if line and not PRIVATE_LINE.match(line):
-            lines.append(CONTACT.sub("", line).strip())
-    text = "\n".join(filter(None, lines))
-    if not text:
-        raise AnalysisError("EMPTY_DOCUMENT", "В документе нет текста для анализа.")
-    if len(text) > 100_000:
-        raise AnalysisError("DOCUMENT_TOO_LARGE", "Текст резюме длиннее 100 000 символов.")
-    return text
+from document_parser import extract_text
+from errors import AnalysisError
 
 
 PROMPT = """Извлеки только явно подтверждённые профессиональные факты.
